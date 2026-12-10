@@ -13,9 +13,8 @@ import java.util.Scanner;
 import java.util.stream.Stream;
 
 import org.jsoup.Connection.Response;
-import org.jsoup.HttpStatusException;
-import org.jsoup.Jsoup;
 
+import static com.theethancorporation.util.ConnectionUtils.getConnectionResponse;
 import com.theethancorporation.util.EthansHashSet;
 import com.theethancorporation.util.MalformedWikipediaURLException;
 
@@ -24,6 +23,7 @@ import com.theethancorporation.util.MalformedWikipediaURLException;
  * PageController
  */
 public final class PageController {
+    
     static private Path resourcesFilePath;
     static private boolean CONTROL_PATH_EXISTS = false;
 
@@ -62,6 +62,10 @@ public final class PageController {
      * A populator that takes either the control.txt or a random sample of size amountOfURLsToAnalyze, and populates the listOfPages with WebPage objects.
      * @return An ArrayList of WebPages that represent a specific topic and its associated data.
      * @throws InterruptedException 
+     */    /**
+     * A populator that takes either the control.txt or a random sample of size amountOfURLsToAnalyze, and populates the listOfPages with WebPage objects.
+     * @return An ArrayList of WebPages that represent a specific topic and its associated data.
+     * @throws InterruptedException 
      */
     private ArrayList<WebPage> populateWebpagesList() throws IOException, InterruptedException {
         final ArrayList<WebPage> localList = new ArrayList<>();
@@ -72,12 +76,15 @@ public final class PageController {
         if (resourcesFilePath != null && CONTROL_PATH_EXISTS) {
             try (Stream<String> controlFileStream = Files.lines(controlFile)) {
             controlFileStream.forEach((line) -> {
+                final String urlString = "https://en.wikipedia.org/wiki/".concat(line);
+                Response webPageResponse;
+                webPageResponse = getConnectionResponse(urlString);
                 try {
-                    if (checkSet.contains(new WebPage(line))) {
+                    if (checkSet.contains(new WebPage(webPageResponse))) {
                         // continue;
                     } else {
-                        checkSet.add(new WebPage(line));
-                        localList.add(new WebPage(line));
+                        checkSet.add(new WebPage(webPageResponse));
+                        localList.add(new WebPage(webPageResponse));
                     }
                 } catch (MalformedWikipediaURLException ex) {
                     System.getLogger(PageController.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
@@ -97,7 +104,8 @@ public final class PageController {
             System.out.println(Path.of(PATH_OF_PAGE_DATA.toString(), pathString));
         
             try (Scanner newScanner = new Scanner(Path.of(PATH_OF_PAGE_DATA.toString(), pathString))) {
-                localList.add(new WebPage(newScanner.nextLine()));
+                final Response newResponse = getConnectionResponse(newScanner.nextLine());
+                localList.add(new WebPage(newResponse));
             } catch (Exception e) {
                 e.printStackTrace();
             }
@@ -107,25 +115,17 @@ public final class PageController {
         int webPageIndex = Path.of(resourcesFilePath.toAbsolutePath().toString() + "/pageData").toFile().list().length;
         while (webPageIndex < amountOfURLsToAnalyze) {
             try {
-                final Response currentResponse = Jsoup.connect("https://en.wikipedia.org/wiki/Special:Random")
-                .userAgent("ACoolWebCrawler/1.0 (https://cs.oswego.edu; student-project")
-                .timeout(10000)
-                .execute();
-                final String resolvedURL = currentResponse.url().toExternalForm();
-                localList.add(new WebPage(resolvedURL));
-                System.out.println("Added " + resolvedURL);
+                final Response currentResponse = getConnectionResponse("https://en.wikipedia.org/wiki/Special:Random");
+                if (currentResponse == null) {
+                    continue;
+                }
+                final WebPage newWebPage = new WebPage(currentResponse);
+                localList.add(newWebPage);
+                System.out.println("Added " + newWebPage.getPageTopic());
                 Thread.sleep(1000);
                 // TODO Auto-generated catch block
             } catch (MalformedWikipediaURLException ex) {
                 System.getLogger(PageController.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-            } catch (HttpStatusException e) {
-                if (e.getStatusCode() == 429) {
-                    System.out.println("I've sent too many requests! I'm going to wait for five seconds.");
-                    Thread.sleep(5000);
-                }
-            } catch (IOException e) {
-                System.out.println("Probably an HTTP go away. Waiting for five seconds.");
-                Thread.sleep(5000);
             }
         } 
         return localList;

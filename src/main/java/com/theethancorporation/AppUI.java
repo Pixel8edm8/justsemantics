@@ -19,6 +19,7 @@ import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
 
 import com.theethancorporation.KMedoids.SimilarityTracker;
+import com.theethancorporation.util.CosineSimilarity;
 import com.theethancorporation.util.MalformedWikipediaURLException;
 
 public class AppUI {
@@ -117,7 +118,7 @@ public class AppUI {
             
             for (KMedoids.SimilarityObject member : tracker.mostSimilarPages()) {
                 if (!member.closeObject().equals(tracker.medoid())) {
-                    if (member.distance() < .95 && !member.distance().equals(0.0)) {
+                    if (member.distance() < .95 && member.distance() > 0.01) {
                         // TODO: Strip the underscores to make it a little prettier.
                         names.add(String.format("%s, Distance: %.4f", member.closeObject().getPageTopic(), member.distance()));
                     }
@@ -151,7 +152,7 @@ public class AppUI {
             WebPage secondMostSimilarSite = null;
             for (WebPage currentWebPage : pages) {
                 if (!currentWebPage.equals(selectedWebPage)) {
-                    final double similarityMeasure = controller.calculateCosineSimilarity(currentWebPage, selectedWebPage);
+                    final double similarityMeasure = CosineSimilarity.calculateCosineSimilarity(currentWebPage, selectedWebPage);
                     if (similarityMeasure > firstMostSimilarScore)  {
                         firstMostSimilarScore = similarityMeasure;
                         firstMostSimilarSite = currentWebPage;

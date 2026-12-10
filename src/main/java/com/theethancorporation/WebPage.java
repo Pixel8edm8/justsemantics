@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import org.jsoup.Jsoup;
+import org.jsoup.Connection.Response;
 
 import com.theethancorporation.util.EthansHashSet;
 import com.theethancorporation.util.MalformedWikipediaURLException;
@@ -26,7 +26,7 @@ import com.theethancorporation.util.PathUtils;
 
 public class WebPage implements Serializable {
     @SuppressWarnings("unused")
-    private static final long SERIAL_VERSION_UID = 5L;
+    private static final long serialVersionUID = 5L;
     private final static Path RESOURCES_PATH = PageController.getResourcesFilePath();
     private transient Path pageContentPath;
     private transient Path serialPath;
@@ -41,8 +41,9 @@ public class WebPage implements Serializable {
      * @param webPageURL Takes the raw String URL to point it at the specific wikipedia page.
      * @throws MalformedWikipediaURLException If there is no topic at the end of the URL, this is what WebPage throws.
      */
-    public WebPage(final String webPageURL) throws MalformedWikipediaURLException {
-        this.webPageURL = URLDecoder.decode(webPageURL, StandardCharsets.UTF_8);
+    public WebPage(final Response webPageConnection) throws MalformedWikipediaURLException {
+
+        this.webPageURL = URLDecoder.decode(webPageConnection.url().toExternalForm(), StandardCharsets.UTF_8);
         this.pageTopic = PathUtils.cleanseStringForWindows(URLDecoder.decode(webPageURL.split("/")[webPageURL.split("/").length - 1], StandardCharsets.UTF_8));
         
         this.pageContentPath = Path.of(RESOURCES_PATH.toAbsolutePath().toString(), 
@@ -56,7 +57,7 @@ public class WebPage implements Serializable {
         );
 
         try {
-            getWebContent();
+            writeWebContent(webPageConnection.parse().body().text());
         } catch (IOException e) {
             // TODO Auto-generated catch block
             e.printStackTrace();
@@ -75,8 +76,8 @@ public class WebPage implements Serializable {
     /**
      * @throws IOException
      */
-    private void getWebContent() throws IOException {
-        final String documentText = Jsoup.connect(webPageURL).get().body().text().toLowerCase().replaceAll("[^a-z0-9]", " ");
+    private void writeWebContent(final String documentText) throws IOException {
+        // TODO: Refactor this so that it doesn't connect twice! It's a waste of connections!
         if (Files.notExists(pageContentPath)) {
             Files.createFile(pageContentPath);
         }
