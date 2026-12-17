@@ -1,10 +1,13 @@
 package com.theethancorporation.WikipediaGraph;
 
+import java.io.Serializable;
+
 import com.theethancorporation.WebPage;
 import com.theethancorporation.util.CosineSimilarity;
 
 
-public class SimilarityEdge {
+public class SimilarityEdge implements Serializable {
+    private static final long serialVersionUID = 1L;
     private double cosineSimilarity = 0.0;
     private WebPage webPageX = null;
     private WebPage webPageY = null;
@@ -18,14 +21,15 @@ public class SimilarityEdge {
         return this.webPageX;
     }
 
-    public WebPage getWebpageY() {
+    public WebPage getWebPageY() {
         return this.webPageY;
     }
 
     public double getCosineSimilarity() {
-        return this.getCosineSimilarity();
+        return this.cosineSimilarity;
     }
 
+    // TODO: Maybe try to put in the horton rule?
     @Override
     public int hashCode() {
         return webPageX.hashCode() + webPageY.hashCode();
@@ -33,15 +37,12 @@ public class SimilarityEdge {
 
     @Override
     public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
-        }
-
-        if (obj == null || getClass() != obj.getClass()) {
-            return false;
-        }
         SimilarityEdge otherEdge = (SimilarityEdge) obj;
+        // Hashcode is associative (I think thats what it is? Its kinda late rn)
+        return (java.util.Objects.equals(webPageX, otherEdge.webPageX)
+        && java.util.Objects.equals(webPageY, otherEdge.webPageY))
+    || (java.util.Objects.equals(webPageX, otherEdge.webPageY)
+        && java.util.Objects.equals(webPageY, otherEdge.webPageX));
 
-        return java.util.Objects.equals(this, otherEdge);
     }
 }

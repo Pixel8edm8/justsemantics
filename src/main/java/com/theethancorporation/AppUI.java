@@ -4,9 +4,8 @@ import java.awt.BorderLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -16,24 +15,23 @@ import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.SwingConstants;
 
 import com.theethancorporation.KMedoids.SimilarityTracker;
-import com.theethancorporation.util.CosineSimilarity;
-import com.theethancorporation.util.MalformedWikipediaURLException;
+import com.theethancorporation.WikipediaGraph.SimilarityGraph;
 
 public class AppUI {
     private JFrame frame = null;
     final private JComboBox<String> page1Dropdown;
+    final private JComboBox<String> page2Dropdown;
 
     /**
-     * Exactly what you think it is.
-     * @param controller The pageController that has 
-     * @param pages
+- Exactly what you think it is.
+- @param controller The pageController that has 
+- @param pages
      */
-    public AppUI(final PageController controller, final KMedoids kMedoids) {
-
-        final ArrayList<WebPage> pages = controller.getListOfPages();
+    public AppUI(final PageController controller, final KMedoids kMedoids, final SimilarityGraph similarityGraph) {
         
         frame = new JFrame("Semantics Calculator");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -49,34 +47,45 @@ public class AppUI {
         controlsPanel.setLayout(new GridLayout(4, 1, 5, 5));
         controlsPanel.setBorder(BorderFactory.createEmptyBorder(5, 40, 5, 40));
         
-        String[] pageNames = new String[pages.size()];
-
-        for (int i = 0; i < pages.size(); i++) {
-            pageNames[i] = pages.get(i).getWebPageURL();
-        }
+        String[] pageNames = similarityGraph.getSiteTopics().toArray(new String[0]);
 
         page1Dropdown = new JComboBox<>(pageNames);
+        page2Dropdown = new JComboBox<>(pageNames);
 
-        JLabel firstJLabel = new JLabel("Select Page: ");
+        JLabel firstJLabel = new JLabel("Select First Page: ");
         // I'm sure there was a far more efficient way to do this. Oh well!
         firstJLabel.setFont(new Font("Courier New", Font.PLAIN, 12));
         controlsPanel.add(firstJLabel);
         page1Dropdown.setFont(new Font("Courier New", Font.PLAIN, 12));
         controlsPanel.add(page1Dropdown);
 
+        JLabel secondJLabel = new JLabel("Select Second Page: ");
+        secondJLabel.setFont(new Font("Courier New", Font.PLAIN, 12));
+        controlsPanel.add(secondJLabel);
+        page2Dropdown.setFont(new Font("Courier New", Font.PLAIN, 12));
+        controlsPanel.add(page2Dropdown);
+
         frame.add(controlsPanel, BorderLayout.CENTER);
 
         JPanel bottomPanel = new JPanel();
-        bottomPanel.setLayout(new GridLayout(2, 1, 10, 10));
+        bottomPanel.setLayout(new GridLayout(2, 2, 10, 10));
         bottomPanel.setBorder(BorderFactory.createEmptyBorder(10, 40, 30, 40));
 
-        JButton calculateButton = new JButton("Find Similar Sites?");
-        JLabel resultsJLabel = new JLabel("No similar sites...yet.");
+        JButton calculateButton = new JButton("Find Shortest Path?");
+        JTextArea resultsArea = new JTextArea("No path found...yet.", 5, 40);
+        resultsArea.setFont(new Font("Courier New", Font.PLAIN, 12));
+        resultsArea.setLineWrap(true);
+        resultsArea.setWrapStyleWord(true);
+        resultsArea.setEditable(false);
+        JScrollPane resultsScrollPane = new JScrollPane(resultsArea);
+
+        JLabel disjointSetsLabel = new JLabel("Disjoint Sets: " + similarityGraph.getNumberOfDisjointSets());
         bottomPanel.add(calculateButton);
-        bottomPanel.add(resultsJLabel);
+        bottomPanel.add(resultsScrollPane);
+        bottomPanel.add(disjointSetsLabel);
         frame.add(bottomPanel, BorderLayout.SOUTH);
 
-        resultsJLabel.setFont(new Font("Courier New", Font.PLAIN, 12));
+        disjointSetsLabel.setFont(new Font("Courier New", Font.PLAIN, 12));
         
         JButton clustersModeButton = new JButton("Switch to clusters mode?");
         bottomPanel.add(clustersModeButton);
@@ -143,55 +152,42 @@ public class AppUI {
 
         calculateButton.addActionListener(
         (e) -> {
-            WebPage selectedWebPage = pages.get(page1Dropdown.getSelectedIndex());
-            // This is quite disgusting. Oh well!
-            // TODO: Refactor, so that its notably easier to actually READ.
-            double firstMostSimilarScore = -1.0;
-            WebPage firstMostSimilarSite = null;
-            double secondMostSimilarScore = -1.0;
-            WebPage secondMostSimilarSite = null;
-            for (WebPage currentWebPage : pages) {
-                if (!currentWebPage.equals(selectedWebPage)) {
-                    final double similarityMeasure = CosineSimilarity.calculateCosineSimilarity(currentWebPage, selectedWebPage);
-                    if (similarityMeasure > firstMostSimilarScore)  {
-                        firstMostSimilarScore = similarityMeasure;
-                        firstMostSimilarSite = currentWebPage;
-                    } else if (similarityMeasure > secondMostSimilarScore) {
-                        secondMostSimilarScore = similarityMeasure;
-                        secondMostSimilarSite = currentWebPage;
-                    }
-                }
-            }
+            String topicOne = (String) page1Dropdown.getSelectedItem();
+            String topicTwo = (String) page2Dropdown.getSelectedItem();
 
-            if (firstMostSimilarSite == null || secondMostSimilarSite == null) {
-                System.out.println("For some reason, one of the websites was null!");
+            if (topicOne == null || topicTwo == null) {
                 return;
             }
 
-            // TODO: Fix this so that it doesn't look so disgusting!
-            Pattern endOfURLPattern = Pattern.compile("[^/]+$");
-            Matcher topicOneMatcher = endOfURLPattern.matcher(firstMostSimilarSite.getWebPageURL());
-            Matcher topicTwoMatcher = endOfURLPattern.matcher(secondMostSimilarSite.getWebPageURL());     
-            String topicOne = "";
-            String topicTwo = "";
-            if (topicOneMatcher.find()) {
-                topicOne = topicOneMatcher.group();
+            LinkedList<WebPage> shortestPath = similarityGraph.findBestPath(topicOne, topicTwo);
+            if (shortestPath == null) {
+                String noPathText = String.format("No path between %s and %s.", topicOne.replaceAll("_", " "), topicTwo.replaceAll("_", " "));
+                resultsArea.setText(noPathText);
+                return;
             }
 
-            if (topicTwoMatcher.find()) {
-                topicTwo = topicTwoMatcher.group();
+            List<String> pathTopics = new ArrayList<>();
+            for (WebPage page : shortestPath) {
+                pathTopics.add(page.getPageTopic().replaceAll("_", " "));
             }
-            if ("".equals(topicOne) || "".equals(topicTwo)) {
-                try {
-                    throw new MalformedWikipediaURLException("No end of URL, malformed.");
-                } catch (MalformedWikipediaURLException ex) {
-                    System.getLogger(AppUI.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
-                    return;
-                }
+
+            List<String> traveledTopics = new ArrayList<>();
+            for (WebPage page : similarityGraph.getLastVisitedNodes()) {
+                traveledTopics.add(page.getPageTopic().replaceAll("_", " "));
             }
-                resultsJLabel.setText(String.format("Similar topics: %s and %s.", topicOne.replaceAll("_", " "), topicTwo.replaceAll("_", " ")));
-                resultsJLabel.setToolTipText(String.format("Similar topics: %s and %s.", topicOne.replaceAll("_", " "), topicTwo.replaceAll("_", " ")));
-    }   
+
+            List<String> notTraveledTopics = new ArrayList<>();
+            for (String topic : similarityGraph.getUnvisitedTopics()) {
+                notTraveledTopics.add(topic.replaceAll("_", " "));
+            }
+
+            String pathText = "Shortest path: " + String.join(" -> ", pathTopics);
+            String traveledText = "Traveled (" + traveledTopics.size() + "): " + String.join(", ", traveledTopics);
+            String notTraveledText = "Not traveled (" + notTraveledTopics.size() + "): " + String.join(", ", notTraveledTopics);
+
+            resultsArea.setText(pathText + "\n\n" + traveledText + "\n\n" + notTraveledText);
+            resultsArea.setCaretPosition(0);
+        }   
         );
         frame.setVisible(true);
     }

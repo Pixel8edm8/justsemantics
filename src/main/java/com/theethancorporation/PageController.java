@@ -121,6 +121,7 @@ public final class PageController {
                 }
                 final WebPage newWebPage = new WebPage(currentResponse);
                 localList.add(newWebPage);
+                webPageIndex++;
                 System.out.println("Added " + newWebPage.getPageTopic());
                 Thread.sleep(1000);
                 // TODO Auto-generated catch block

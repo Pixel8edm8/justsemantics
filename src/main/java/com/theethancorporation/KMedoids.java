@@ -1,7 +1,6 @@
 package com.theethancorporation;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -18,6 +17,7 @@ public class KMedoids {
     private List<WebPage> K_CLUSTERS = null;
     private List<SimilarityTracker> K_MEDOIDS_TRACKER = new ArrayList<>(); 
     final private List<WebPage> ALL_WEBPAGES = SerialUtils.returnArrayListOfPages();
+    final private double[][] DISTANCE_MATRIX = computeDistanceMatrix();
     private int MAX_ITERATIONS = 0;
     /**
      * A KMedoids class that reads out serialized objects from ./resources/serializedPages, and then uses KMedoids to determine similarity.
@@ -31,7 +31,25 @@ public class KMedoids {
     }
 
     private double distance(WebPage first, WebPage second) {
-        return 1.0 - CosineSimilarity.calculateCosineSimilarity(first, second);
+        return DISTANCE_MATRIX[ALL_WEBPAGES.indexOf(first)][ALL_WEBPAGES.indexOf(second)];
+    }
+
+    // Compute every pair's distance up front.
+    // Cosine similarity is symmetric, so each pair is only
+    // calculated in one direction and mirrored into both slots.
+    private double[][] computeDistanceMatrix() {
+        int numberOfPages = ALL_WEBPAGES.size();
+        double[][] matrix = new double[numberOfPages][numberOfPages];
+
+        for (int i = 0; i < numberOfPages; i++) {
+            matrix[i][i] = 0.0;
+            for (int j = i + 1; j < numberOfPages; j++) {
+                double pairDistance = 1.0 - CosineSimilarity.calculateCosineSimilarity(ALL_WEBPAGES.get(i), ALL_WEBPAGES.get(j));
+                matrix[i][j] = pairDistance;
+                matrix[j][i] = pairDistance;
+            }
+        }
+        return matrix;
     }
 
     private List<WebPage> determineInitialKClusters(final int K) {
@@ -135,7 +153,7 @@ public class KMedoids {
         }
         for (SimilarityTracker medoidToCheck : newClusters) {
             if (bestMedoidYet.closeObject.equals(medoidToCheck.medoid)) {
-                medoidToCheck.mostSimilarPages.add(new SimilarityObject(webPage, distance(webPage, medoidToCheck.medoid)));
+                medoidToCheck.mostSimilarPages.add(new SimilarityObject(webPage, bestMedoidYet.distance));
             }
         }
     }

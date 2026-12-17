@@ -2,6 +2,7 @@ package com.theethancorporation.util;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Collection;
 
 public class EthansHashSet<T> implements Serializable // implements Iterable
 {
@@ -57,6 +58,12 @@ public class EthansHashSet<T> implements Serializable // implements Iterable
             buckets.get(hashElement(thingToAdd)).add(thingToAdd);
             numberOfElements++;
             checkLoadFactor();   
+        }
+    }
+
+    public void addAll(Collection<T> collectionToAdd) {
+        for (T element : collectionToAdd) {
+            add(element);
         }
     }
 
@@ -133,4 +140,5 @@ public class EthansHashSet<T> implements Serializable // implements Iterable
     //     }
         
     // }
+    
 }

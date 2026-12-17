@@ -5,7 +5,7 @@ package com.theethancorporation.util;
  * and the frequency table.
  * OrderedPair
  */
-public class OrderedPair<X, Y> {
+public class OrderedPair<X, Y> implements Comparable<OrderedPair<X, Y>> {
     private X xObject;
     private Y yObject;
     public OrderedPair(X xObject, Y yObject) {
@@ -27,5 +27,10 @@ public class OrderedPair<X, Y> {
 
     public void setyObject(Y yObject) {
         this.yObject = yObject;
+    }
+
+    @Override
+    public int compareTo(OrderedPair<X, Y> o) {
+        throw new UnsupportedOperationException("Not supported yet.");
     }
 }

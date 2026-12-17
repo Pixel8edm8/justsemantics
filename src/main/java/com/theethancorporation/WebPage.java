@@ -26,15 +26,15 @@ import com.theethancorporation.util.PathUtils;
 
 public class WebPage implements Serializable {
     @SuppressWarnings("unused")
-    private static final long serialVersionUID = 5L;
-    private final static Path RESOURCES_PATH = PageController.getResourcesFilePath();
+    private transient static final long serialVersionUID = 5L;
+    private transient final static Path RESOURCES_PATH = PageController.getResourcesFilePath();
     private transient Path pageContentPath;
     private transient Path serialPath;
     private String webPageURL;
     private String pageTopic;
-    private final HashMap<String, Double> termFrequencies;
-    private final EthansHashSet<String> tokensInWebpage;
-    private Map<String, Double> documentFrequencies;
+    private transient final HashMap<String, Double> termFrequencies;
+    private transient final EthansHashSet<String> tokensInWebpage;
+    private transient Map<String, Double> documentFrequencies;
     private Map<String, Double> TDFIDF;
     /**
      * Constructs the tables and takes arguments for WebPage
